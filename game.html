@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tebak-Tebakan</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    min-height:100vh;display:flex;align-items:center;justify-content:center;
+    padding:20px;color:#333;font-family:'Segoe UI',sans-serif;
+    background:linear-gradient(135deg,#667eea,#764ba2);
+  }
+  .kartu{
+    background:white;width:100%;max-width:420px;
+    border-radius:24px;padding:28px 24px;text-align:center;
+    box-shadow:0 20px 50px rgba(0,0,0,.3);
+  }
+  .atas{
+    display:flex;justify-content:space-between;
+    font-size:.85rem;color:#888;margin-bottom:18px;font-weight:bold;
+  }
+  .bar{height:8px;background:#eee;border-radius:999px;overflow:hidden;margin-bottom:24px}
+  .isi-bar{height:100%;width:0;background:#764ba2;transition:.4s}
+  .emoji{font-size:52px;margin-bottom:14px}
+  h1{font-size:1.35rem;line-height:1.5;margin-bottom:24px;min-height:64px}
+  .pilihan{display:flex;flex-direction:column;gap:12px}
+  .pilihan button{
+    padding:15px;border:2px solid #e5e0f5;border-radius:14px;
+    background:#faf8ff;font-size:1rem;cursor:pointer;transition:.2s;
+  }
+  .pilihan button:active{transform:scale(.97)}
+  .benar{background:#d9f7df!important;border-color:#2ecc71!important}
+  .salah{background:#ffe0e0!important;border-color:#e74c3c!important}
+  #penjelasan{
+    margin-top:18px;line-height:1.6;color:#666;min-height:26px;font-size:.95rem;
+  }
+  #lanjut,#ulang{
+    margin-top:18px;padding:13px 32px;border:none;border-radius:999px;
+    background:#764ba2;color:white;font-weight:bold;font-size:1rem;cursor:pointer;
+  }
+  .sembunyi{display:none!important}
+  .gelar{font-size:1.6rem;color:#764ba2;margin:14px 0}
+</style>
+</head>
+<body>
+
+<div class="kartu" id="game">
+  <div class="atas">
+    <span id="nomor">Soal 1 / 10</span>
+    <span>⭐ <span id="skor">0</span></span>
+  </div>
+  <div class="bar"><div class="isi-bar" id="bar"></div></div>
+
+  <div class="emoji" id="emoji">🤔</div>
+  <h1 id="soal"></h1>
+
+  <div class="pilihan" id="pilihan"></div>
+  <p id="penjelasan"></p>
+  <button id="lanjut" class="sembunyi" onclick="soalBerikutnya()">Lanjut ➜</button>
+</div>
+
+<div class="kartu sembunyi" id="hasil">
+  <div class="emoji">🏆</div>
+  <h1 style="min-height:auto">Selesai!</h1>
+  <p>Skor kamu: <b id="skorAkhir"></b> / 10</p>
+  <div class="gelar" id="gelar"></div>
+  <p id="komentar" style="color:#666;line-height:1.6"></p>
+  <button id="ulang" onclick="mulaiLagi()">Main Lagi</button>
+</div>
+
+<script>
+const soalList=[
+  {e:"🐔",q:"Ayam apa yang bisa nyanyi?",p:["Ayam goreng","Ayamazing","Ayam kampung"],j:1,x:"Ayamazing... amazing banget kan 😭"},
+  {e:"🍌",q:"Buah apa yang durhaka?",p:["Melon","Pisang","Mangga"],j:0,x:"Melon kundang, kalau ga tau cemen sih."},
+  {e:"🐟",q:"Ikan apa yang bisa terbang?",p:["Ikan lele","Ikan terbang","Lelelawar"],j:2,x:"Lele + kelelawar = lelelawar.wkwkwk"},
+  {e:"🚪",q:"Pintu apa yang didorong nggak kebuka?",p:["Pintu rumah","Pintu yang dikunci","Pintu yang ada tulisan TARIK"],j:2,x:"Udah ditulis TARIK, masih didorong aja."},
+  {e:"🍞",q:"Roti apa yang galau?",p:["Roti tawar","Roti sobek","Roti bakar"],j:1,x:"Roti sobek... kasian di sobek"},
+  {e:"🐱",q:"Kucing apa yang kuno?",p:["Kucing garong","Kucinggalan zaman","Kucing persia"],j:1,x:"Kucinggalan zaman, cihuyy."},
+  {e:"🧀",q:"Keju apa yang bisa lari?",p:["Keju cheddar","Keju mozzarella","Kejur-kejuran"],j:2,x:"Kejur-kejuran, awokawokawok"},
+  {e:"🌙",q:"Bulan apa yang paling berat?",p:["Bulan puasa","Bulan purnama","Bulan-bulanan"],j:0,x:"Bulan puasa, nahan lapar seharian."},
+  {e:"🐜",q:"Semut apa yang paling besar?",p:["Semut merah","Semut hitam","Semesta"],j:2,x:"Semesta, itu semut paling gede sedunia."},
+  {e:"☕",q:"Kopi apa yang bikin sedih?",p:["Kopi hitam","Kopitinggal dia","Kopi susu"],j:1,x:"Kopitinggal dia... sakit sih itu."}
+];
+
+let nomor=0,skor=0,sudahJawab=false;
+
+function tampilSoal(){
+  sudahJawab=false;
+  const s=soalList[nomor];
+  document.getElementById('nomor').textContent=`Soal ${nomor+1} / ${soalList.length}`;
+  document.getElementById('skor').textContent=skor;
+  document.getElementById('bar').style.width=(nomor/soalList.length*100)+'%';
+  document.getElementById('emoji').textContent=s.e;
+  document.getElementById('soal').textContent=s.q;
+  document.getElementById('penjelasan').textContent='';
+  document.getElementById('lanjut').classList.add('sembunyi');
+
+  const box=document.getElementById('pilihan');
+  box.innerHTML='';
+  s.p.forEach((teks,i)=>{
+    const btn=document.createElement('button');
+    btn.textContent=teks;
+    btn.onclick=()=>jawab(i,btn);
+    box.appendChild(btn);
+  });
+}
+
+function jawab(i,btn){
+  if(sudahJawab)return;
+  sudahJawab=true;
+  const s=soalList[nomor];
+  const semua=document.querySelectorAll('.pilihan button');
+  semua[s.j].classList.add('benar');
+
+  if(i===s.j){
+    skor++;
+    document.getElementById('penjelasan').textContent='✅ Bener! '+s.x;
+  }else{
+    btn.classList.add('salah');
+    document.getElementById('penjelasan').textContent='❌ Salah. '+s.x;
+  }
+  document.getElementById('skor').textContent=skor;
+  document.getElementById('lanjut').classList.remove('sembunyi');
+  document.getElementById('lanjut').textContent=
+    nomor===soalList.length-1?'Lihat Hasil 🏆':'Lanjut ➜';
+}
+
+function soalBerikutnya(){
+  nomor++;
+  if(nomor<soalList.length){
+    tampilSoal();
+  }else{
+    document.getElementById('game').classList.add('sembunyi');
+    document.getElementById('hasil').classList.remove('sembunyi');
+    document.getElementById('skorAkhir').textContent=skor;
+
+    let gelar,komentar;
+    if(skor===10){gelar="👑 Raja/Ratu Tebakan";komentar="Sempurna. Kamu pasti sering denger ini ya?";}
+    else if(skor>=7){gelar="🧠 Otak Encer";komentar="Hampir sempurna, dikit lagi!";}
+    else if(skor>=4){gelar="😄 Lumayan Jago";komentar="Setengah lebih bener, boleh juga.";}
+    else{gelar="🐣 Masih Pemanasan";komentar="Nggak apa-apa, coba lagi pasti bisa.";}
+
+    document.getElementById('gelar').textContent=gelar;
+    document.getElementById('komentar').textContent=komentar;
+  }
+}
+
+function mulaiLagi(){
+  nomor=0;skor=0;
+  document.getElementById('hasil').classList.add('sembunyi');
+  document.getElementById('game').classList.remove('sembunyi');
+  tampilSoal();
+}
+
+tampilSoal();
+</script>
+</body>
+</html>
